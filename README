@@ -1,10 +1,9 @@
-<h1> YouTube Content Planner </h1>
+# YouTube Content Planner 
 
-<p>As a fullstack Developer who is also a youtuber, use this simple tool to generate your content ideas</p>
+As a fullstack Developer who is also a youtuber, use this simple tool to generate your content ideas
 
 
-
-    <h2>All you need is to install Ollama locally on your machine </h2>
+# All you need is to install Ollama locally on your machine 
 
 # Install Ollama (if not done yet)
 curl -fsSL https://ollama.com/install.sh | sh

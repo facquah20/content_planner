@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTube Content Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f12;
+    --surface: #141720;
+    --surface2: #1c2030;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --muted: #7a8096;
+    --accent: #ff4d4d;
+    --accent2: #ff8c42;
+    --green: #22d68c;
+    --blue: #4d9fff;
+    --purple: #a78bfa;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: var(--surface);
+  }
+
+  .logo {
+    width: 36px;
+    height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .logo svg { width: 20px; height: 20px; fill: white; }
+
+  header h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: 1.2rem;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  header span {
+    font-size: 0.7rem;
+    color: var(--muted);
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-left: auto;
+  }
+
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 2.5rem 2rem;
+  }
+
+  .controls {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 160px;
+  }
+
+  label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  select {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%237a8096'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    transition: border-color 0.2s;
+  }
+
+  select:hover { border-color: var(--border2); }
+  select:focus { border-color: var(--blue); }
+
+  button#generateBtn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 8px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: opacity 0.2s, transform 0.1s;
+    white-space: nowrap;
+    align-self: flex-end;
+  }
+
+  button#generateBtn:hover { opacity: 0.88; }
+  button#generateBtn:active { transform: scale(0.97); }
+  button#generateBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .section-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: 1.5rem;
+    color: var(--text);
+    margin-bottom: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  .section-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.25rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card:hover {
+    border-color: var(--border2);
+    transform: translateY(-2px);
+  }
+
+  .thumbnail {
+    width: 100%;
+    aspect-ratio: 16/9;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .thumbnail canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .card-body {
+    padding: 1rem 1.1rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    flex: 1;
+  }
+
+  .tag {
+    display: inline-block;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+
+  .tag-tut { background: rgba(77,159,255,0.12); color: var(--blue); border: 1px solid rgba(77,159,255,0.2); }
+  .tag-deep { background: rgba(167,139,250,0.12); color: var(--purple); border: 1px solid rgba(167,139,250,0.2); }
+  .tag-op { background: rgba(255,140,66,0.12); color: var(--accent2); border: 1px solid rgba(255,140,66,0.2); }
+  .tag-rev { background: rgba(34,214,140,0.12); color: var(--green); border: 1px solid rgba(34,214,140,0.2); }
+  .tag-proj { background: rgba(255,77,77,0.12); color: var(--accent); border: 1px solid rgba(255,77,77,0.2); }
+
+  .card-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    color: var(--text);
+  }
+
+  .card-desc {
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 1.6;
+    flex: 1;
+  }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.2rem;
+  }
+
+  .card-meta span {
+    font-size: 0.65rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .card-meta svg { width: 12px; height: 12px; opacity: 0.6; }
+
+  .skeleton .thumbnail { background: var(--surface2); }
+  .skeleton .card-body { gap: 0.8rem; }
+  .skeleton .skel-line {
+    background: linear-gradient(90deg, var(--surface2) 25%, var(--border2) 50%, var(--surface2) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 4px;
+  }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+  .empty-state {
+    grid-column: 1/-1;
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--muted);
+  }
+
+  .empty-state svg { width: 48px; height: 48px; opacity: 0.3; margin-bottom: 1rem; }
+  .empty-state p { font-size: 0.8rem; line-height: 1.7; }
+
+  .error-msg {
+    background: rgba(255,77,77,0.08);
+    border: 1px solid rgba(255,77,77,0.2);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    font-size: 0.78rem;
+    margin-bottom: 1.5rem;
+    display: none;
+  }
+
+  .week-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .week-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 24 24"><path d="M21.582,6.186c-0.23-0.86-0.908-1.538-1.768-1.768C18.254,4,12,4,12,4S5.746,4,4.186,4.418 c-0.86,0.23-1.538,0.908-1.768,1.768C2,7.746,2,12,2,12s0,4.254,0.418,5.814c0.23,0.86,0.908,1.538,1.768,1.768 C5.746,20,12,20,12,20s6.254,0,7.814-0.418c0.861-0.23,1.538-0.908,1.768-1.768C22,16.254,22,12,22,12 S22,7.746,21.582,6.186z M10,15.464V8.536L16,12L10,15.464z"/></svg>
+  </div>
+  <h1>Content Planner</h1>
+  <span>Ollama · llama3.2 · Local</span>
+</header>
+
+<main>
+  <div class="controls">
+    <div class="control-group">
+      <label>Focus Area</label>
+      <select id="focusSelect">
+        <option value="general">All Tech Topics</option>
+        <option value="backend">Backend & Systems</option>
+        <option value="frontend">Frontend & Web</option>
+        <option value="devops">DevOps & Cloud</option>
+        <option value="ai">AI / ML Engineering</option>
+        <option value="career">Career & Soft Skills</option>
+        <option value="tools">Dev Tools & Productivity</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label>Format Preference</label>
+      <select id="formatSelect">
+        <option value="mixed">Mixed Formats</option>
+        <option value="tutorial">Tutorials Only</option>
+        <option value="deepdive">Deep Dives Only</option>
+        <option value="project">Build Projects</option>
+        <option value="opinion">Opinion / Takes</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label>Trend Focus</label>
+      <select id="trendSelect">
+        <option value="evergreen">Evergreen Content</option>
+        <option value="trending">Trending Topics</option>
+        <option value="both">Both</option>
+      </select>
+    </div>
+    <button id="generateBtn" onclick="generateContent()">Generate Week ↗</button>
+  </div>
+
+  <div id="errorMsg" class="error-msg"></div>
+
+  <div id="weekLabel" class="week-label" style="display:none;"></div>
+  <p class="section-title" id="sectionTitle" style="display:none;"></p>
+
+  <div class="grid" id="cardGrid">
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+      </svg>
+      <p>Choose your focus area and hit <strong>Generate Week</strong><br>to get 4 content ideas tailored to your audience.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+const COLORS = {
+  tutorial:  { bg1: '#1a2540', bg2: '#0f1830', accent: '#4d9fff', tag: 'tut', label: 'Tutorial' },
+  deepdive:  { bg1: '#1e1535', bg2: '#130d25', accent: '#a78bfa', tag: 'deep', label: 'Deep Dive' },
+  opinion:   { bg1: '#251a0f', bg2: '#180f05', accent: '#ff8c42', tag: 'op', label: 'Opinion' },
+  review:    { bg1: '#0f2520', bg2: '#071815', accent: '#22d68c', tag: 'rev', label: 'Review' },
+  project:   { bg1: '#251015', bg2: '#180508', accent: '#ff4d4d', tag: 'proj', label: 'Project Build' },
+};
+
+function getColorConfig(type) {
+  const t = (type || '').toLowerCase();
+  if (t.includes('deep')) return COLORS.deepdive;
+  if (t.includes('opinion') || t.includes('take') || t.includes('hot')) return COLORS.opinion;
+  if (t.includes('review') || t.includes('comparison')) return COLORS.review;
+  if (t.includes('project') || t.includes('build')) return COLORS.project;
+  return COLORS.tutorial;
+}
+
+function drawThumbnail(canvas, idea) {
+  const ctx = canvas.getContext('2d');
+  const W = 560, H = 315;
+  canvas.width = W;
+  canvas.height = H;
+
+  const cfg = getColorConfig(idea.type);
+
+  // Background
+  ctx.fillStyle = cfg.bg1;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y < H; y += 40) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  // Accent shape — large circle
+  ctx.beginPath();
+  ctx.arc(W * 0.72, H * 0.5, 130, 0, Math.PI * 2);
+  ctx.fillStyle = cfg.accent + '14';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(W * 0.72, H * 0.5, 80, 0, Math.PI * 2);
+  ctx.fillStyle = cfg.accent + '20';
+  ctx.fill();
+
+  // Small dots
+  for (let i = 0; i < 8; i++) {
+    const x = 30 + Math.sin(i * 1.1) * 20 + i * 60;
+    const y = 20 + Math.cos(i * 0.9) * 8;
+    ctx.beginPath();
+    ctx.arc(x, y, 2, 0, Math.PI * 2);
+    ctx.fillStyle = cfg.accent + '50';
+    ctx.fill();
+  }
+
+  // Type badge
+  ctx.fillStyle = cfg.accent + '22';
+  ctx.beginPath();
+  ctx.roundRect(24, 24, 90, 22, 4);
+  ctx.fill();
+  ctx.fillStyle = cfg.accent;
+  ctx.font = '500 11px "DM Mono", monospace';
+  ctx.fillText(cfg.label.toUpperCase(), 34, 39);
+
+  // Title text
+  const title = idea.title || '';
+  const words = title.split(' ');
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    ctx.font = '600 26px Georgia, serif';
+    if (ctx.measureText(test).width > W * 0.6 && line) {
+      lines.push(line); line = w;
+    } else { line = test; }
+  }
+  if (line) lines.push(line);
+
+  ctx.fillStyle = '#e8eaf0';
+  ctx.font = '400 22px Georgia, serif';
+  const startY = H * 0.42 - (lines.length - 1) * 16;
+  lines.slice(0, 3).forEach((l, i) => {
+    ctx.fillText(l, 24, startY + i * 30);
+  });
+
+  // Channel tag bottom
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  ctx.fillRect(0, H - 36, W, 36);
+  ctx.fillStyle = cfg.accent;
+  ctx.beginPath();
+  ctx.arc(24, H - 18, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = '400 10px "DM Mono", monospace';
+  ctx.fillText('YOUR CHANNEL', 38, H - 14);
+
+  // Duration badge
+  const dur = idea.duration || '12 min';
+  const dw = ctx.measureText(dur).width + 16;
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(W - dw - 8, H - 28, dw, 20);
+  ctx.fillStyle = '#fff';
+  ctx.font = '500 10px "DM Mono", monospace';
+  ctx.fillText(dur, W - dw - 2, H - 14);
+}
+
+function renderSkeletons() {
+  const grid = document.getElementById('cardGrid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 4; i++) {
+    grid.innerHTML += `
+      <div class="card skeleton">
+        <div class="thumbnail"></div>
+        <div class="card-body">
+          <div class="skel-line" style="height:14px;width:60px;"></div>
+          <div class="skel-line" style="height:18px;width:90%;"></div>
+          <div class="skel-line" style="height:18px;width:75%;"></div>
+          <div class="skel-line" style="height:12px;width:100%;margin-top:4px;"></div>
+          <div class="skel-line" style="height:12px;width:85%;"></div>
+          <div class="skel-line" style="height:12px;width:70%;"></div>
+        </div>
+      </div>`;
+  }
+}
+
+function renderCards(ideas) {
+  const grid = document.getElementById('cardGrid');
+  grid.innerHTML = '';
+  ideas.forEach((idea, i) => {
+    const cfg = getColorConfig(idea.type);
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="thumbnail"><canvas id="thumb${i}"></canvas></div>
+      <div class="card-body">
+        <span class="tag tag-${cfg.tag}">${cfg.label}</span>
+        <div class="card-title">${idea.title}</div>
+        <div class="card-desc">${idea.description}</div>
+        <div class="card-meta">
+          <span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            ${idea.duration}
+          </span>
+          <span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            ${idea.audience}
+          </span>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+    setTimeout(() => {
+      const canvas = document.getElementById('thumb' + i);
+      if (canvas) drawThumbnail(canvas, idea);
+    }, 50 * i);
+  });
+}
+
+async function generateContent() {
+  const btn = document.getElementById('generateBtn');
+  const errorDiv = document.getElementById('errorMsg');
+  const weekLabel = document.getElementById('weekLabel');
+  const sectionTitle = document.getElementById('sectionTitle');
+
+  btn.disabled = true;
+  btn.textContent = 'Generating...';
+  errorDiv.style.display = 'none';
+  renderSkeletons();
+
+  const focus = document.getElementById('focusSelect').value;
+  const format = document.getElementById('formatSelect').value;
+  const trend = document.getElementById('trendSelect').value;
+
+  const focusLabels = {
+    general:'All Tech Topics', backend:'Backend & Systems', frontend:'Frontend & Web',
+    devops:'DevOps & Cloud', ai:'AI/ML Engineering', career:'Career & Soft Skills', tools:'Dev Tools'
+  };
+  const now = new Date();
+  const weekStr = `Week of ${now.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`;
+
+  const prompt = `You are a YouTube content strategist for a senior software engineer who posts tech content. Generate exactly 4 YouTube video ideas for the coming week.
+
+Context:
+- Creator: Senior Software Engineer
+- Audience: Developers, ranging from mid-level to senior engineers
+- Focus area: ${focusLabels[focus]}
+- Format preference: ${format}
+- Content style: ${trend}
+
+For each idea, provide a JSON object with these exact fields:
+- title: Compelling video title (max 60 chars)
+- type: One of "Tutorial", "Deep Dive", "Opinion", "Review", "Project Build"
+- description: 2-sentence hook describing what viewers will learn (max 120 chars)
+- duration: Estimated video length (e.g. "14 min", "22 min")
+- audience: Target audience level (e.g. "Mid-level+", "All levels", "Senior devs")
+
+Return ONLY a valid JSON array of 4 objects. No markdown, no preamble, no explanation, no extra text. Start your response with [ and end with ].`;
+
+  try {
+    const res = await fetch('http://localhost:11434/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'llama3.2',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are a JSON-only assistant. You never output anything except valid JSON. No markdown, no explanation, no preamble. Just raw JSON.'
+          },
+          { role: 'user', content: prompt }
+        ],
+        options: { temperature: 0.7 },
+        stream: false
+      })
+    });
+
+    if (!res.ok) throw new Error(`Ollama responded with status ${res.status}`);
+
+    const data = await res.json();
+    const raw = data.message?.content || '';
+
+    // Robustly extract and repair JSON from model output
+    // const match = raw.match(/\[[\s\S]*\]/);
+    // if (!match) throw new Error('No JSON array found in response');
+    // let jsonStr = match[0];
+    // // Fix common LLM JSON mistakes: missing quotes before keys after a comma
+    // jsonStr = jsonStr.replace(/,\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*":/g, ', "$1":');
+    // // Fix missing quote before a key at start of object
+    // jsonStr = jsonStr.replace(/\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*":/g, '{ "$1":');
+    let ideas;
+    try { ideas = JSON.parse(raw); }
+    catch(parseErr) {
+      // Last resort: try to extract individual objects
+      const objs = [...raw.matchAll(/\{[^{}]+\}/g)].map(m => { try { return JSON.parse(m[0]); } catch { return null; } }).filter(Boolean);
+      if (objs.length === 0) throw new Error('Could not parse model response as JSON');
+      ideas = objs;
+    }
+
+    if (!Array.isArray(ideas) || ideas.length === 0) throw new Error('Invalid ideas array');
+
+    weekLabel.textContent = weekStr;
+    weekLabel.style.display = 'flex';
+    sectionTitle.innerHTML = `This week's <em>ideas</em>`;
+    sectionTitle.style.display = 'block';
+
+    renderCards(ideas);
+  } catch (e) {
+    const isNetwork = e.message.includes('fetch') || e.message.includes('Failed');
+    errorDiv.innerHTML = isNetwork
+      ? '⚠ Could not reach Ollama. Make sure it\'s running: <code style="background:rgba(255,77,77,0.1);padding:2px 6px;border-radius:3px;">ollama serve</code> — then try again.'
+      : `⚠ ${e.message}. Try regenerating.`;
+    errorDiv.style.display = 'block';
+    document.getElementById('cardGrid').innerHTML = '<div class="empty-state"><p>Generation failed. See error above.</p></div>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Generate Week ↗';
+  }
+}
+</script>
+</body>
+</html>
